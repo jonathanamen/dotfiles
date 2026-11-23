@@ -88,29 +88,32 @@ fi
 
 if [[ -f "$CLAUDE_SETTINGS" ]]; then
     mkdir -p "$CLAUDE_DIR"
-    # The raw-sync Stop hook is stripped on the way in (O-1255). Its command names THIS machine's
-    # interpreter and checkout, so committing it ships one machine's path to every other -- which
-    # is exactly how `wsl.exe bash -c "~/miniforge3/..."` ended up in this repo, unrunnable on a
-    # Windows-native machine and silent when it failed. 3_deploy.sh writes the registration on the
-    # machine instead, via TDBI/tools/register_hook.py.
+    # The grid's hooks are stripped on the way in (O-1255, O-1563). Each command names THIS
+    # machine's interpreter and checkout, so committing one ships a path to every other machine --
+    # which is how `wsl.exe bash -c "~/miniforge3/..."` ended up in this repo, unrunnable on a
+    # Windows-native machine and silent when it failed. 3_deploy.sh writes the registrations on
+    # each machine instead, via TDBI/tools/register_hook.py. Every event is swept, not just Stop.
     python3 - "$CLAUDE_SETTINGS" "$CLAUDE_DIR/settings.json" <<'STRIP'
 import json, sys
+MACHINE_LOCAL = ("raw-sync.py", "l0-sync.py", "terminate-queue-notice.py")
 src, dest = sys.argv[1], sys.argv[2]
 with open(src, encoding="utf-8") as f:
     settings = json.load(f)
 hooks = settings.get("hooks") or {}
-kept = []
-for group in hooks.get("Stop") or []:
-    if not isinstance(group, dict):
-        continue
-    remaining = [h for h in group.get("hooks", [])
-                 if not (isinstance(h, dict) and "raw-sync.py" in str(h.get("command", "")))]
-    if remaining:
-        kept.append({**group, "hooks": remaining})
-if kept:
-    hooks["Stop"] = kept
-else:
-    hooks.pop("Stop", None)
+for event in list(hooks):
+    kept = []
+    for group in hooks.get(event) or []:
+        if not isinstance(group, dict):
+            continue
+        remaining = [h for h in group.get("hooks", [])
+                     if not (isinstance(h, dict)
+                             and any(m in str(h.get("command", "")) for m in MACHINE_LOCAL))]
+        if remaining:
+            kept.append({**group, "hooks": remaining})
+    if kept:
+        hooks[event] = kept
+    else:
+        hooks.pop(event, None)
 if hooks:
     settings["hooks"] = hooks
 else:
@@ -119,7 +122,7 @@ with open(dest, "w", encoding="utf-8") as f:
     json.dump(settings, f, indent=2)
     f.write("\n")
 STRIP
-    echo "      Saved $CLAUDE_SETTINGS (raw-sync hook stripped -- it is machine-local)."
+    echo "      Saved $CLAUDE_SETTINGS (the grid's hooks stripped -- they are machine-local)."
 else
     echo '      settings.json not found (checked Windows and WSL home) -- skipping.'
 fi

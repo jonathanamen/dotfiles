@@ -164,7 +164,7 @@ if ([string]::IsNullOrWhiteSpace($Project)) {
     Write-Host "      Project settings.json stays in the repo - open $projectDir as a workspace."
 }
 
-# ── 5. The raw-sync Stop hook ─────────────────────────────────────────────────
+# ── 5. The grid hooks (l0-sync, terminate-queue notice; raw-sync retired O-1385) ─────────────────────────────────────────────────
 # The transcript capture, registered on the machine rather than committed (O-1255). The command
 # names this machine's interpreter and checkout, and the WSL twin's committed version of it -
 # `wsl.exe bash -c "~/miniforge3/..."` - cannot run here at all. TDBI owns the command shape via
@@ -173,7 +173,7 @@ if ([string]::IsNullOrWhiteSpace($Project)) {
 # It registers for BOTH assistants. Which one drives is a property of the machine, and on a
 # no-admin machine it may well be Copilot, which fires the same VS Code-compatible Stop event.
 Write-Host ''
-Write-Host '[5/5] Registering the raw-sync Stop hook...'
+Write-Host '[5/5] Registering the grid hooks (l0 chat capture, terminate-queue notice)...'
 
 $githubPath = $Config['DOTFILES_GITHUB_PATH_WIN']
 if ([string]::IsNullOrWhiteSpace($githubPath)) {

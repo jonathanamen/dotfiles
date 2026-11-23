@@ -106,13 +106,13 @@ else
     echo '      claude/settings.json not found in repo -- skipping.'
 fi
 
-# ── 5. The raw-sync Stop hook ────────────────────────────────────────────────
+# ── 5. The grid hooks (l0-sync, terminate-queue notice; raw-sync retired O-1385) ────────────────────────────────────────────────
 # Written HERE and not committed, because the command names this machine's interpreter and
 # checkout. It used to live inside claude/settings.json above, which shipped ENIAC's `wsl.exe`
 # line to every machine -- unrunnable on a Windows-native one, and silent when it failed.
 # Runs AFTER the copy above, which would otherwise overwrite the registration.
 echo ''
-echo '[5/5] Registering the raw-sync Stop hook...'
+echo '[5/5] Registering the grid hooks (l0 chat capture, terminate-queue notice)...'
 if [[ -z "${DOTFILES_GITHUB_PATH:-}" ]]; then
     echo '      DOTFILES_GITHUB_PATH not set -- cannot find TDBI. Skipping.'
 elif [[ ! -f "$DOTFILES_GITHUB_PATH/TDBI/tools/register_hook.py" ]]; then

@@ -1,27 +1,19 @@
 {
+    "editor.fontSize": 14,
+    "editor.tabSize": 4,
+    "editor.formatOnSave": true,
+    "editor.minimap.enabled": false,
     "workbench.colorTheme": "Default High Contrast",
-    "workbench.experimental.modernUI": false,
+    "files.autoSave": "onFocusChange",
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "gitlens.ai.model": "gitkraken",
+    "gitlens.ai.gitkraken.model": "gemini:gemini-2.5-flash",
     "workbench.startupEditor": "none",
-    "security.allowedUNCHosts": [
-        "wsl.localhost"
-    ],
-    "git.openRepositoryInParentFolders": "never",
-    "claudeCode.hideOnboarding": true,
-    "markdown.preview.breaks": true,
-    "security.workspace.trust.untrustedFiles": "open",
-    "security.promptForLocalFileProtocolHandling": false,
     "claudeCode.preferredLocation": "panel",
-    "terminal.integrated.enableMultiLinePasteWarning": "never",
-    "chat.tools.terminal.autoApprove": {
-        "Get-Command": true,
-        "git config": true,
-        "ssh": true,
-        "git remote": true,
-        "git push": true,
-        "&": true
-    },
-    "chat.viewSessions.orientation": "stacked",
-    "terminal.integrated.env.windows": {
-        "PYTHONIOENCODING": "utf-8"
-    }
+    "git.openRepositoryInParentFolders": "never",
+    "markdown-pdf.styles": [
+        "C:/Users/Anglachel/Documents/GitHub/TDBI/projects/009-job-search/resume.css"
+    ],
+    "markdown-pdf.displayHeaderFooter": false,
+    "chat.viewSessions.orientation": "stacked"
 }
