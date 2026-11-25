@@ -172,8 +172,12 @@ if ([string]::IsNullOrWhiteSpace($Project)) {
 #
 # It registers for BOTH assistants. Which one drives is a property of the machine, and on a
 # no-admin machine it may well be Copilot, which fires the same VS Code-compatible Stop event.
+#
+# Now the whole machine setup, not the hooks alone (O-1578): TDBI's setup_machine.py pulls TDBI and
+# every corpus, then writes the shims, the assistant and git hooks and the grid's scheduled task,
+# and reports any index on a stale recipe. Every step is safe to repeat.
 Write-Host ''
-Write-Host '[5/5] Registering the grid hooks (l0 chat capture, terminate-queue notice)...'
+Write-Host '[5/5] Setting up this machine for the grid (pull, shims, hooks, grid task, indexes)...'
 
 $githubPath = $Config['DOTFILES_GITHUB_PATH_WIN']
 if ([string]::IsNullOrWhiteSpace($githubPath)) {
@@ -183,7 +187,7 @@ if ([string]::IsNullOrWhiteSpace($githubPath)) {
     }
     $githubPath = Join-Path $documents 'GitHub'
 }
-$registrar = Join-Path $githubPath 'TDBI\tools\register_hook.py'
+$registrar = Join-Path $githubPath 'TDBI\tools\setup_machine.py'
 $python = Join-Path $env:LOCALAPPDATA 'miniforge3\python.exe'
 
 if (-not (Test-Path $registrar)) {
@@ -194,7 +198,7 @@ if (-not (Test-Path $registrar)) {
 } else {
     & $python $registrar
     if ($LASTEXITCODE -ne 0) {
-        Write-Host '      WARNING: the hook did not register. Sessions will not capture a transcript.'
+        Write-Host '      WARNING: some setup steps need attention: see the BAD lines above.'
     }
 }
 

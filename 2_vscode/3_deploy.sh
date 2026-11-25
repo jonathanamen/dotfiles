@@ -111,15 +111,21 @@ fi
 # checkout. It used to live inside claude/settings.json above, which shipped ENIAC's `wsl.exe`
 # line to every machine -- unrunnable on a Windows-native one, and silent when it failed.
 # Runs AFTER the copy above, which would otherwise overwrite the registration.
+#
+# Now the whole machine setup, not the hooks alone (O-1578): TDBI's setup_machine.py pulls TDBI and
+# every corpus, then writes the shims, the assistant and git hooks and the grid's scheduled task,
+# and reports any index on a stale recipe. Every step is safe to repeat, so this one call brings a
+# machine current however far behind it is.
 echo ''
-echo '[5/5] Registering the grid hooks (l0 chat capture, terminate-queue notice)...'
+echo '[5/5] Setting up this machine for the grid (pull, shims, hooks, grid task, indexes)...'
 if [[ -z "${DOTFILES_GITHUB_PATH:-}" ]]; then
     echo '      DOTFILES_GITHUB_PATH not set -- cannot find TDBI. Skipping.'
-elif [[ ! -f "$DOTFILES_GITHUB_PATH/TDBI/tools/register_hook.py" ]]; then
+elif [[ ! -f "$DOTFILES_GITHUB_PATH/TDBI/tools/setup_machine.py" ]]; then
     echo "      No TDBI checkout at $DOTFILES_GITHUB_PATH/TDBI - skipping."
     echo '      Without this the session transcript is never captured.'
 else
-    "$HOME/miniforge3/bin/python3" "$DOTFILES_GITHUB_PATH/TDBI/tools/register_hook.py"
+    "$HOME/miniforge3/bin/python3" "$DOTFILES_GITHUB_PATH/TDBI/tools/setup_machine.py" \
+        || echo '      Some setup steps need attention: see the BAD lines above.'
 fi
 
 echo ''
