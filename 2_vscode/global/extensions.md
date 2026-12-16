@@ -40,6 +40,7 @@ they were forgotten.
 | Extension | Description | Docs |
 |---|---|---|
 | [Markdown PDF](https://marketplace.visualstudio.com/items?itemName=yzane.markdown-pdf) | Converts markdown to PDF. The corpora are markdown and the deliverables are PDFs, so this is the bridge between them. Pointed at Edge rather than bundling Chromium. | [Marketplace](https://marketplace.visualstudio.com/items?itemName=yzane.markdown-pdf) |
+| [Markdown Preview Mermaid Support](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid) | Draws Mermaid blocks in the built-in markdown preview, so the diagrams in ADRs, docs and working drafts read as diagrams instead of code. | [Marketplace](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid) |
 
 ---
 

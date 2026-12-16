@@ -19,3 +19,4 @@ ms-python.python
 ms-python.vscode-pylance
 ms-python.vscode-python-envs
 yzane.markdown-pdf
+bierner.markdown-mermaid
