@@ -10,7 +10,7 @@ Standards, conventions, and decisions for this repo. Follow these when adding or
 2. [Module structure](#2-module-structure)
 3. [Bootstrap order](#3-bootstrap-order)
 4. [File and folder naming](#4-file-and-folder-naming)
-5. [Bash standards](#5-bash-standards)
+5. [PowerShell standards](#5-powershell-standards)
 6. [Git standards](#6-git-standards)
 7. [Decision log](#7-decision-log)
 
@@ -29,64 +29,61 @@ Standards, conventions, and decisions for this repo. Follow these when adding or
 
 ## 2. Module structure
 
-Every environment module must follow this exact structure. No deviations.
+Every environment module follows this structure. A module with nothing to snapshot has no
+`1_save.ps1`; every other script is always present, even as a stub.
 
     N_modulename/
-    ├── 0_setup.sh       <- prerequisites only (apt installs, one-time setup)
-    ├── 1_save.sh        <- snapshot current state to repo
-    ├── 2_wipe.sh        <- clean uninstall
-    ├── 3_deploy.sh      <- full install from repo
-    └── 4_test.sh        <- validate current state, report pass/fail
+    ├── 0_setup.ps1      <- prerequisites only, checks and changes nothing
+    ├── 1_save.ps1       <- snapshot current state to repo
+    ├── 2_wipe.ps1       <- clean uninstall
+    ├── 3_deploy.ps1     <- full install from repo
+    └── 4_test.ps1       <- validate current state, report pass/fail
 
 ### Script responsibilities
 
 | Script | Purpose | Destructive? |
 |---|---|---|
-| 0_setup.sh | One-time prerequisites only | No |
-| 1_save.sh | Snapshot current state to repo | No |
-| 2_wipe.sh | Clean uninstall | Yes |
-| 3_deploy.sh | Full install from repo | Yes |
-| 4_test.sh | Validate state, report pass/fail | Never |
+| 0_setup.ps1 | Prerequisites, checked | No |
+| 1_save.ps1 | Snapshot current state to repo | No |
+| 2_wipe.ps1 | Clean uninstall; accepts `-Force` | Yes |
+| 3_deploy.ps1 | Full install from repo | Yes |
+| 4_test.ps1 | Validate state, report pass/fail | Never |
 
 ### Rules
 
 - Each script must be independently runnable
-- `0_setup.sh` is for one-time prerequisites only — never for regular deploy logic
-- `4_test.sh` must be non-destructive — validates state only, never changes anything
-- A `0` prefix is reserved for setup only — never use it for regular process steps
+- Nothing here needs administrator rights, and a deploy refuses an elevated shell
+- `4_test.ps1` must be non-destructive: validates state only, never changes anything
+- A `0` prefix is reserved for setup only, never for regular process steps
+- Data a module reads (package lists, settings, config) lives in the module folder beside its scripts
 
 ### Adding a new module
 
 1. Determine the correct position in the bootstrap order
 2. Create the folder with the correct numeric prefix
-3. Create all five scripts — even if some are stubs initially
-4. Add the module to `bootstrap.sh` in the correct order
-5. Document the module in `README.md` under Repo structure
+3. Create the scripts, even if some are stubs initially
+4. Add the module to `$Modules` in `bootstrap.ps1`
+5. Document the module in `README.md` under Modules
 6. Add any non-obvious decisions to the Decision log in this file
 
 ---
 
 ## 3. Bootstrap order
 
-Modules must deploy in this order because each depends on the ones before it:
-
 | Order | Module | Reason |
 |---|---|---|
-| 1 | 1_conda/ | Python runtime — all other tools depend on it |
-| 2 | 2_vscode/ | Editor — extensions need Python to function |
-| 3 | 3_shell/ | Shell config — may reference tools installed above |
-| 4 | 4_node/ | Node, npm, and Claude Code — no dependents |
-| 5 | 5_annex/ | git-annex — content backend for the TDBI intake L0 tier; depends on nothing but git |
+| 1 | 1_conda/ | Python runtime: the grid and VS Code's Python extensions run on it |
+| 2 | 2_vscode/ | Editor and Claude Code settings, then TDBI's setup_machine.py, which needs the python above |
+| 3 | 3_shell/ | Shell profiles; reference the tools installed above |
+| 4 | 4_node/ | Node.js for the tcg engine, tools and bench; no dependents here |
+| 5 | 5_annex/ | Config only, not in the bootstrap until it has scripts |
+| 6 | 6_azure_cli/ | Az PowerShell module |
+| 7 | 7_pac_cli/ | Power Platform CLI |
 
 ### Running a single module
 
-Each module can be wiped and redeployed independently without running bootstrap:
-
-    cd 1_conda && ./2_wipe.sh && ./3_deploy.sh && ./4_test.sh
-    cd 2_vscode && ./2_wipe.sh && ./3_deploy.sh && ./4_test.sh
-    cd 3_shell && ./2_wipe.sh && ./3_deploy.sh && ./4_test.sh
-    cd 4_node  && ./2_wipe.sh && ./3_deploy.sh && ./4_test.sh
-    cd 5_annex && ./2_wipe.sh && ./3_deploy.sh && ./4_test.sh
+    cd 1_conda;  .\2_wipe.ps1; .\3_deploy.ps1; .\4_test.ps1
+    cd 4_node;   .\2_wipe.ps1; .\3_deploy.ps1; .\4_test.ps1
 
 ---
 
@@ -94,12 +91,12 @@ Each module can be wiped and redeployed independently without running bootstrap:
 
 ### Numbered prefixes
 
-Any file or folder that is part of a process must be numbered with underscores so files display and run in logical order:
+Any file or folder that is part of a process is numbered so files display and run in order:
 
-    1_save.sh
-    2_wipe.sh
-    3_deploy.sh
-    4_test.sh
+    1_save.ps1
+    2_wipe.ps1
+    3_deploy.ps1
+    4_test.ps1
 
 The `0_` prefix is reserved for setup and prerequisites only.
 
@@ -108,11 +105,11 @@ The `0_` prefix is reserved for setup and prerequisites only.
 | Type | Convention | Example |
 |---|---|---|
 | Module folders | numeric prefix + underscore + name | 1_conda/, 2_vscode/ |
-| Process scripts | numeric prefix + underscore + name | 1_save.sh, 3_deploy.sh |
+| Process scripts | numeric prefix + underscore + name | 1_save.ps1, 3_deploy.ps1 |
 | Project folders | padded project number + name | p008-arcane-predictive/ |
-| Non-process files | lowercase with hyphens | global/, environments/ |
+| Non-process files | lowercase with hyphens | global/, base-packages.txt |
 | Standard repo files | uppercase by convention | README.md, CONTRIBUTING.md |
-| Script variables | uppercase with underscores | REPO_DIR, PROJECT_DIR |
+| Script variables | PascalCase | $RepoDir, $DotfilesRoot |
 
 ### Project numbering
 
@@ -123,44 +120,17 @@ Project folders use zero-padded 3-digit numbers supporting up to 999 projects:
 
 ---
 
-## 5. Bash standards
+## 5. PowerShell standards
 
-### Shebang
+Scripts target Windows PowerShell 5.1, which every Windows machine has; nothing may require 7.
 
-Always use the portable shebang line at the top of every bash script:
-
-    #!/usr/bin/env bash
-
-Preferred over `#!/bin/bash` because it finds bash from the environment rather than assuming a fixed path.
-
-### Exit on error
-
-Always include `set -e` near the top of every script:
-
-    set -e
-
-Causes the script to exit immediately if any command fails, preventing silent errors.
-
-### Echo statements
-
-Use single quotes for static text, suggested commands, or anything with special characters:
-
-    echo '=== Deploy complete ==='
-    echo '    git commit -m "chore: example $(date +%Y-%m-%d)"'
-
-Use double quotes only when variable expansion is needed:
-
-    echo "Installing $ext"
-    echo "Applying project config: $PROJECT"
-
-Never use backslash escaping inside echo strings — switch to single quotes instead.
-
-### Inline comments
-
-Every non-obvious line must have an inline comment:
-
-    chmod +x vscode/deploy.sh    # make script executable before running
-    set -e                       # exit immediately if any command fails
+- `$ErrorActionPreference = 'Stop'` at the top of every script that changes anything; `'Continue'`
+  in a `4_test.ps1`, which reports every failure rather than stopping at the first
+- Single quotes for static text, double quotes only where a variable expands
+- Every non-obvious line carries a comment saying why
+- Never write a file another tool reads with `Set-Content` or `Out-File` defaults: 5.1 writes ANSI,
+  or a BOM with `-Encoding utf8`. Use .NET with `UTF8Encoding($false)`, or Python
+- The native-command rules are in the Decision log under PowerShell
 
 ---
 
@@ -203,6 +173,9 @@ Decisions are grouped by category. Add new decisions to the relevant category.
 | Decision | Reason |
 |---|---|
 | One repo for all dotfiles | Single clone gets everything; tools are modular within the repo |
+| One Windows tree, no WSL (O-1605, 2026-12-19) | ANGLACHEL moved its grid onto native Windows and PowerShell, and keeping a bash tree no machine deploys would be a second set of scripts to keep true. The `user/` tree moved up to the root and the bash tree went to git history. The rows below about `user/`, the two trees and WSL record how it got here and are superseded by this one. |
+| Claude Code settings are saved and deployed by `2_vscode`, hooks stripped by `strip_claude_hooks.py` | The strip used to be a heredoc inside `1_save.sh`; it became a file beside the module so the PowerShell save can run it on the native interpreter. |
+| Node lives on the user PATH, unlike everything the profile carries | The tcg tests call a bare `npm` from processes that load no profile (an assistant's shell, the close's gate tests). |
 | A `user/` tree, not a second repo | A fork means every module fix is made twice and the two drift. One repo keeps a single history and a single set of standards. |
 | Named `user/`, not `win/` | The tree was called `win/` first, for the platform. The property that actually defines it is **privilege**: it installs entirely into the user profile and needs no administrator. It happens to be Windows-only because the machine that forced it has no WSL, but a future no-admin Linux target would belong here too and would make a platform name a lie. |
 | A platform tree, not a flag on the existing scripts | The root modules are bash targeting a Linux userland — `1_conda` fetches the Linux Miniforge behind `sudo apt`, `3_shell` writes `~/.bashrc`, `4_node` runs `sudo apt install`. That is a different operating system, not an option a switch can turn off. A flag would have meant a conditional in every script and two untested paths through each. |
@@ -242,7 +215,7 @@ Decisions are grouped by category. Add new decisions to the relevant category.
 | Decision | Reason |
 |---|---|
 | Single quotes for static echo statements | Avoids backslash escaping; easier to read and maintain |
-| WSL over Git Bash | WSL is a real Linux environment; scripts are portable to Linux servers and CI pipelines |
+| WSL over Git Bash (superseded, O-1605) | WSL was a real Linux environment; the grid now runs on native Windows and PowerShell |
 | git status over git diff in save script suggestions | git diff only shows changes to tracked files; new files on first run only appear in git status |
 
 ### Conda
@@ -285,7 +258,7 @@ Decisions are grouped by category. Add new decisions to the relevant category.
 | Decision | Reason |
 |---|---|
 | Base-env packages live in 1_conda/base-packages.txt, not in TDBI | The TDBI grid runs on the miniforge **base** python, so its dependencies are machine state, and machine state is dotfiles' job. A requirements.txt inside TDBI would be a second source of truth that a fresh machine never runs. |
-| 4_test.sh imports them rather than checking pip list | An installed-but-broken package passes a `pip list` check and fails at the first search. The import is the only test that means anything. |
+| 4_test.ps1 imports them rather than checking pip list | An installed-but-broken package passes a `pip list` check and fails at the first search. The import is the only test that means anything. |
 | TDBI_EMBED_THREADS=4 and OMP_NUM_THREADS=4 exported in .bashrc | ONNX defaults to one thread per core. On ENIAC (32 cores) an embedding pass spawned enough threads to take WSL down mid-index, live. An embedding pass is a background convenience, not a workload, and it must never be able to kill the machine it runs on. |
 | ...but the .bashrc export is NOT the real cap | `.bashrc` returns early for non-interactive shells, and the grid runs every citizen through `wsl.exe bash -c` -- which is non-interactive. So the export never reaches librarian. The binding cap is the default in TDBI's `lib/retrieval.py`; the export only covers interactive terminals. Worth knowing before trusting an env var to constrain anything the grid runs. |
 
