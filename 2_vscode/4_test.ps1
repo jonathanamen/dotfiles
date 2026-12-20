@@ -7,6 +7,7 @@
 #   - settings.json and keybindings.json are deployed and are valid JSON
 #   - every extension in the shared curated list is actually installed
 #   - the AI extension chosen in config.env is installed, if one was chosen
+#   - the grid runs natively: machine file, setup_machine --check, git over SSH with no prompt
 #
 # Valid JSON matters more than file presence: a truncated settings.json exists, passes any
 # Test-Path check, and silently makes VS Code fall back to defaults.
@@ -37,7 +38,7 @@ Write-Host '=== VS Code Test ==='
 Write-Host ''
 
 # ── 1. Settings deployed and parseable ────────────────────────────────────────
-Write-Host '[1/2] Checking deployed settings...'
+Write-Host '[1/3] Checking deployed settings...'
 foreach ($file in @('settings.json', 'keybindings.json')) {
     $target = Join-Path $UserDir $file
     if (-not (Test-Path $target)) {
@@ -57,7 +58,7 @@ foreach ($file in @('settings.json', 'keybindings.json')) {
 
 # ── 2. Extensions installed ───────────────────────────────────────────────────
 Write-Host ''
-Write-Host '[2/2] Checking extensions...'
+Write-Host '[2/3] Checking extensions...'
 
 $installed = @(& code --list-extensions)
 $expected = Get-Content (Join-Path $GlobalDir 'extensions.txt') |
@@ -88,6 +89,63 @@ if ([string]::IsNullOrWhiteSpace($aiExtension) -or $aiExtension -eq 'none') {
     Write-Host "      NOTE $aiExtension is not in the extension list."
     Write-Host '           It may still be BUILT IN -- built-ins are invisible here.'
     Write-Host '           Check the Extensions panel; this does not fail the test.'
+}
+
+# ── 3. The grid runs natively here ────────────────────────────────────────────
+# 3_deploy.ps1 ends by running TDBI's setup_machine.py, so this module is where the grid's own
+# per-machine state is checked: the machine file, the shims, the hooks, the grid task, the indexes,
+# and that git reaches GitHub with nobody at the keyboard. A close pushes three repos unattended,
+# so a push that would stop at a prompt fails here instead of in the middle of one.
+Write-Host ''
+Write-Host '[3/3] Checking the grid runs natively on this machine...'
+
+$githubPath = $Config['DOTFILES_GITHUB_PATH_WIN']
+if ([string]::IsNullOrWhiteSpace($githubPath)) {
+    $documents = [Environment]::GetFolderPath('MyDocuments')
+    if ([string]::IsNullOrWhiteSpace($documents)) { $documents = Join-Path $env:USERPROFILE 'Documents' }
+    $githubPath = Join-Path $documents 'GitHub'
+}
+$tdbiRoot = Join-Path $githubPath 'TDBI'
+$python = Join-Path $env:LOCALAPPDATA 'miniforge3\python.exe'
+$openSsh = Join-Path $env:WINDIR 'System32\OpenSSH\ssh.exe'
+
+if (-not (Test-Path (Join-Path $tdbiRoot 'tools\setup_machine.py'))) {
+    Write-Host "      SKIP: no TDBI checkout at $tdbiRoot"
+} elseif (-not (Test-Path $python)) {
+    Write-Host '      SKIP: Miniforge is not installed - run 1_conda\3_deploy.ps1 first.'
+} else {
+    # Parsed by python, the reader that matters: a BOM passes PowerShell's parser and fails
+    # json.load, and lib/machine.py then runs on defaults without a word.
+    $machineFile = Join-Path $tdbiRoot 'config\machine.local.json'
+    & $python -c "import json, sys; d = json.load(open(sys.argv[1], encoding='utf-8')); sys.exit(0 if d.get('platform') == 'windows' else 2)" $machineFile 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host '      OK   machine.local.json parses and declares platform windows'
+    } else {
+        Write-Host '      FAIL machine.local.json is missing, unreadable to python, or not windows - run 0_personalize.ps1'
+        $failures += 'machine file'
+    }
+
+    & $python (Join-Path $tdbiRoot 'tools\setup_machine.py') --check
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host '      OK   setup_machine --check: this machine is current'
+    } else {
+        Write-Host '      FAIL setup_machine --check found steps to fix (the BAD lines above)'
+        $failures += 'grid setup'
+    }
+
+    # BatchMode makes ssh fail where it would otherwise ask: for a passphrase, or about an
+    # unknown host key. Either one would hang an unattended push.
+    $previousSsh = $env:GIT_SSH_COMMAND
+    $env:GIT_SSH_COMMAND = "`"$($openSsh -replace '\\', '/')`" -o BatchMode=yes -o ConnectTimeout=20"
+    & git -C $tdbiRoot ls-remote --heads origin main 2>$null | Out-Null
+    $gitCode = $LASTEXITCODE
+    $env:GIT_SSH_COMMAND = $previousSsh
+    if ($gitCode -eq 0) {
+        Write-Host '      OK   git reaches GitHub over SSH with no prompt'
+    } else {
+        Write-Host '      FAIL git cannot reach GitHub without a prompt - check the key in %USERPROFILE%\.ssh'
+        $failures += 'git over SSH'
+    }
 }
 
 # ── Report ────────────────────────────────────────────────────────────────────

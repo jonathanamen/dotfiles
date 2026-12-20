@@ -1,6 +1,6 @@
 # Global VS Code extensions
 # One extension ID per line — publisher.extension-name format
-# Lines starting with # are comments and are ignored by deploy.sh
+# Lines starting with # are comments and are ignored by 3_deploy.ps1
 # See extensions.md for descriptions and documentation links
 #
 # CURATED FOR READING CODE, NOT WRITING IT (REC-O-187). Citizen 000 does not author code

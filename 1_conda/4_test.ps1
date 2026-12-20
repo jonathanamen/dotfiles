@@ -82,6 +82,18 @@ if (-not (Test-Path $PythonExe)) {
     }
 }
 
+# ── UTF-8 stdio ───────────────────────────────────────────────────────────────
+# Read from the USER environment, not this process: the point is what a process that loads no
+# profile inherits, and this shell may have been started before the deploy set it.
+Write-Host ''
+Write-Host 'Checking PYTHONIOENCODING on the user environment...'
+if ([Environment]::GetEnvironmentVariable('PYTHONIOENCODING', 'User') -eq 'utf-8') {
+    Write-Host '      OK   PYTHONIOENCODING=utf-8'
+} else {
+    Write-Host '      FAIL PYTHONIOENCODING is not utf-8 - citizens will crash printing a glyph'
+    $failures += 'PYTHONIOENCODING not set'
+}
+
 # ── Windows-only packages ─────────────────────────────────────────────────────
 # Reported SEPARATELY and never counted as a failure. These are the EDOM build toolchain, and a
 # machine that cannot build an exe still runs every session normally -- folding them into the

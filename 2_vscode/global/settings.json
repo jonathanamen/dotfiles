@@ -11,9 +11,6 @@
     "workbench.startupEditor": "none",
     "claudeCode.preferredLocation": "panel",
     "git.openRepositoryInParentFolders": "never",
-    "markdown-pdf.styles": [
-        "C:/Users/Anglachel/Documents/GitHub/TDBI/projects/009-job-search/resume.css"
-    ],
     "markdown-pdf.displayHeaderFooter": false,
     "chat.viewSessions.orientation": "stacked",
     "terminal.integrated.enableMultiLinePasteWarning": "never"

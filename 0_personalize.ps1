@@ -1,26 +1,37 @@
 # 0_personalize.ps1 - Ask for this machine's personal config, then apply it
 #
 # Usage:
-#   .\0_personalize.ps1
+#   .\0_personalize.ps1              # asks, offering current values as defaults
+#   .\0_personalize.ps1 -Defaults    # asks nothing: keeps every current value
 #
 # Run this BEFORE bootstrap.ps1 on a fresh machine. Safe to run again - it offers your current
-# values as defaults, so pressing Enter through it changes nothing.
+# values as defaults, so pressing Enter through it changes nothing. -Defaults is that same Enter
+# pressed for you, for a machine whose config.env is already filled in; a value it has no answer
+# for falls back to the same default the prompt would have offered.
 #
 # What it does:
 #   - Asks for identity, paths, AI extension and backup-remote capability
 #   - Writes them to the shared config.env at the repo root
-#   - Configures git identity
+#   - Configures git identity, and points git at Windows OpenSSH with GitHub over port 443
 #   - Writes this machine's attributes into TDBI's config\machine.local.json
 #
 # It ASKS rather than making you hand-edit config.env. That is deliberate: this runs on a fresh
 # machine with possibly no editor set up yet, where "open
 # config.env and fill it in" is a worse first instruction than four questions.
 
+param([switch]$Defaults)
+
 $ErrorActionPreference = 'Stop'    # exit immediately if any command fails
 
-$RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path        # user/
-$DotfilesRoot = $RepoDir                       # repo root
+$RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path        # repo root
+$DotfilesRoot = $RepoDir
 $ConfigFile = Join-Path $DotfilesRoot 'config.env'
+
+# Every file this script writes is UTF-8 with NO byte order mark. `Out-File -Encoding utf8` in
+# Windows PowerShell 5.1 writes one, and Python's json.load rejects it ("Unexpected UTF-8 BOM"):
+# lib/machine.py catches that as an unreadable file and runs on defaults, so a BOM in
+# machine.local.json makes the grid silently ignore every value declared in it.
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 Write-Host '================================================'
 Write-Host '  dotfiles personalization (Windows, no admin)'
@@ -51,6 +62,10 @@ function Ask-Value {
     $current = $Config[$Key]
     if ([string]::IsNullOrWhiteSpace($current)) { $current = $Fallback }
 
+    if ($Defaults -and -not [string]::IsNullOrWhiteSpace($current)) {
+        Write-Host "$Prompt [$current] (kept)"
+        return $current.Trim()
+    }
     if ([string]::IsNullOrWhiteSpace($current)) {
         $answer = Read-Host $Prompt
     } else {
@@ -108,7 +123,7 @@ foreach ($entry in $extensionByChoice.GetEnumerator()) {
 }
 
 do {
-    $choice = Read-Host "Choose 1-4 [$defaultChoice]"
+    $choice = if ($Defaults) { $defaultChoice } else { Read-Host "Choose 1-4 [$defaultChoice]" }
     if ([string]::IsNullOrWhiteSpace($choice)) { $choice = $defaultChoice }
     $choice = $choice.Trim()
     if (-not $extensionByChoice.ContainsKey($choice)) {
@@ -130,7 +145,7 @@ Write-Host '  Answer no unless you have deliberately wired one. No is correct fo
 
 $currentBackup = $Config['DOTFILES_BACKUP_REMOTE']
 $defaultBackup = if ($currentBackup -eq 'true') { 'y' } else { 'n' }
-$backupAnswer = Read-Host "Backup remote available? (y/n) [$defaultBackup]"
+$backupAnswer = if ($Defaults) { $defaultBackup } else { Read-Host "Backup remote available? (y/n) [$defaultBackup]" }
 if ([string]::IsNullOrWhiteSpace($backupAnswer)) { $backupAnswer = $defaultBackup }
 $Config['DOTFILES_BACKUP_REMOTE'] = if ($backupAnswer.Trim().ToLower().StartsWith('y')) { 'true' } else { 'false' }
 
@@ -165,7 +180,7 @@ $lines = @('# config.env - personal configuration. Gitignored, never committed.'
 foreach ($key in $Config.Keys) {
     $lines += "$key=`"$($Config[$key])`""
 }
-$lines | Out-File -FilePath $ConfigFile -Encoding utf8
+[System.IO.File]::WriteAllLines($ConfigFile, [string[]]$lines, $Utf8NoBom)
 Write-Host "  Wrote $ConfigFile"
 
 # ── Git identity ──────────────────────────────────────────────────────────────
@@ -179,6 +194,70 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     Write-Host "  Email: $($Config['DOTFILES_USER_EMAIL'])"
 } else {
     Write-Host '  WARNING: git is not on PATH - skipping. Install Git and run this again.'
+}
+
+# ── Git over SSH: Windows OpenSSH, GitHub on port 443 ─────────────────────────
+# The grid pushes from git on this machine with no one at the keyboard (the close, the grid task),
+# so every piece of the SSH path has to answer without a prompt:
+#
+#   - core.sshCommand names Windows OpenSSH. Git for Windows otherwise uses its OWN bundled ssh,
+#     which has no agent and reads a different config, so a key that works from PowerShell's
+#     `ssh` is refused by git (ANGLACHEL, O-1605).
+#   - GitHub is reached over port 443 (ssh.github.com). Port 22 hangs on networks that throttle
+#     it, and a push that hangs blocks a close rather than failing it.
+#   - GitHub's host keys are pinned into known_hosts from api.github.com/meta, fetched over HTTPS.
+#     An unknown host key is a yes/no prompt, and a prompt with no terminal is a failed push.
+#
+# The KEY is not here and never will be: a private key does not travel through a repo. Put it in
+# %USERPROFILE%\.ssh by hand; 4_test of 2_vscode reports whether git can reach the grid.
+Write-Host ''
+Write-Host 'Configuring git to reach GitHub over SSH...'
+$openSsh = Join-Path $env:WINDIR 'System32\OpenSSH\ssh.exe'
+$sshDir = Join-Path $env:USERPROFILE '.ssh'
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Write-Host '  WARNING: git is not on PATH - skipping.'
+} elseif (-not (Test-Path $openSsh)) {
+    Write-Host "  WARNING: Windows OpenSSH not found at $openSsh - skipping. Add the OpenSSH Client"
+    Write-Host '  optional feature and run this again.'
+} else {
+    & git config --global core.sshCommand ($openSsh -replace '\\', '/')
+    Write-Host "  core.sshCommand = $($openSsh -replace '\\', '/')"
+
+    New-Item -ItemType Directory -Path $sshDir -Force | Out-Null
+    $sshConfig = Join-Path $sshDir 'config'
+    $existing = if (Test-Path $sshConfig) { [System.IO.File]::ReadAllText($sshConfig) } else { '' }
+    if ($existing -match '(?im)^\s*Host\s+(.*\s)?github\.com(\s|$)') {
+        Write-Host "  $sshConfig already has a github.com entry - left as it is."
+    } else {
+        $block = "Host github.com`n  Hostname ssh.github.com`n  Port 443`n  User git`n"
+        $text = if ($existing) { $existing.TrimEnd() + "`n`n" + $block } else { $block }
+        [System.IO.File]::WriteAllText($sshConfig, $text, $Utf8NoBom)
+        Write-Host "  Wrote the github.com over port 443 entry to $sshConfig"
+    }
+
+    $knownHosts = Join-Path $sshDir 'known_hosts'
+    $known = if (Test-Path $knownHosts) { [System.IO.File]::ReadAllText($knownHosts) } else { '' }
+    if ($known -match [regex]::Escape('[ssh.github.com]:443')) {
+        Write-Host '  GitHub host keys already pinned.'
+    } else {
+        try {
+            $meta = Invoke-RestMethod 'https://api.github.com/meta' -UseBasicParsing -TimeoutSec 20
+            $pinned = foreach ($key in $meta.ssh_keys) { "[ssh.github.com]:443 $key"; "github.com $key" }
+            $text = $known.TrimEnd()
+            if ($text) { $text += "`n" }
+            $text += ($pinned -join "`n") + "`n"
+            [System.IO.File]::WriteAllText($knownHosts, $text, $Utf8NoBom)
+            Write-Host "  Pinned $(@($meta.ssh_keys).Count) GitHub host key(s) into $knownHosts"
+        } catch {
+            Write-Host "  WARNING: could not fetch GitHub's host keys ($($_.Exception.Message))."
+            Write-Host '  The first push will stop at a host key prompt. Run this again when online.'
+        }
+    }
+
+    $keys = @(Get-ChildItem $sshDir -Filter 'id_*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.pub' })
+    if ($keys.Count -eq 0) {
+        Write-Host "  NOTE: no private key in $sshDir yet. Put this machine's GitHub key there by hand."
+    }
 }
 
 # ── Machine attributes for TDBI ───────────────────────────────────────────────
@@ -203,7 +282,7 @@ $machineJson = $machine | ConvertTo-Json
 $tdbiConfig = Join-Path $tdbiRoot 'config'
 if (Test-Path $tdbiConfig) {
     $target = Join-Path $tdbiConfig 'machine.local.json'
-    $machineJson | Out-File -FilePath $target -Encoding utf8
+    [System.IO.File]::WriteAllText($target, ($machineJson -replace "`r`n", "`n") + "`n", $Utf8NoBom)
     Write-Host "  Wrote $target"
     Write-Host "  Machine: $machineName"
 } else {

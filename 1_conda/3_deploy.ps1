@@ -100,7 +100,9 @@ if ($packages.Count -eq 0) {
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & $PythonExe -m pip install --quiet --upgrade -r $PackagesFile
+        # --no-warn-script-location: Scripts\ is on PATH through 3_shell's profile block, and
+        # PowerShell 5.1 prints each of pip's warnings about it as a red NativeCommandError.
+        & $PythonExe -m pip install --quiet --upgrade --no-warn-script-location -r $PackagesFile
         $pipCode = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $previous
@@ -130,7 +132,7 @@ if (-not (Test-Path $WindowsPackagesFile)) {
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & $PythonExe -m pip install --quiet --upgrade -r $WindowsPackagesFile
+        & $PythonExe -m pip install --quiet --upgrade --no-warn-script-location -r $WindowsPackagesFile
         $winCode = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $previous
@@ -141,6 +143,23 @@ if (-not (Test-Path $WindowsPackagesFile)) {
         Write-Host '      Windows-only packages installed.'
     }
 }
+
+# ── 2c. UTF-8 stdio for every python on this machine ──────────────────────────
+# Windows python writes stdout in cp1252, so any citizen that prints a status glyph or an emoji
+# dies with UnicodeEncodeError and a traceback over half its own output. Set on the USER
+# environment, not the profile and not one assistant's settings: the grid task, the shims, the
+# hooks and every driver (Claude, Copilot) run processes that never load a profile, and each would
+# otherwise need its own copy. It sets Python's own stdio only; a subprocess pipe still needs an
+# explicit encoding in the code that opens it (TDBI O-1263).
+Write-Host ''
+Write-Host '[2c/3] Setting PYTHONIOENCODING=utf-8 for this user...'
+if ([Environment]::GetEnvironmentVariable('PYTHONIOENCODING', 'User') -eq 'utf-8') {
+    Write-Host '      Already set.'
+} else {
+    [Environment]::SetEnvironmentVariable('PYTHONIOENCODING', 'utf-8', 'User')
+    Write-Host '      Set. Restart VS Code so its processes see it.'
+}
+$env:PYTHONIOENCODING = 'utf-8'    # and for the rest of this run
 
 # ── 3. Report ─────────────────────────────────────────────────────────────────
 Write-Host ''

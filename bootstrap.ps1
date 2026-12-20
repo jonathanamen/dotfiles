@@ -15,12 +15,15 @@
 #
 # Wiping before deploying guarantees a clean state every time. 5_annex holds config only and no
 # scripts yet, so it is not in the list: git-annex lands with the first machine that backs a
-# corpus up through it (ENIAC, O-1605) - see README.md.
+# corpus up through it, and no machine does today - see README.md.
+#
+# Never run this from inside an AI assistant's session: the vscode wipe uninstalls every
+# extension, the assistant's own included. Deploy module by module there (README.md).
 
 $ErrorActionPreference = 'Stop'    # exit immediately if any command fails
 
-$RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path        # absolute path to user/
-$DotfilesRoot = $RepoDir                        # repo root, one level up
+$RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path        # the repo root
+$DotfilesRoot = $RepoDir
 $ConfigFile = Join-Path $DotfilesRoot 'config.env'                 # shared personal config
 
 Write-Host '================================================'

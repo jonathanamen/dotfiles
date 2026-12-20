@@ -6,8 +6,7 @@ installs into your own user profile and needs no administrator rights and no WSL
 **One tree since 2026-12-19** (O-1605). Until then this repo carried two deploys: a bash tree for
 WSL machines at the root and this PowerShell tree under `user/`. ANGLACHEL moved its grid onto
 native Windows, the bash tree was removed, and `user/` moved up to the root. The bash scripts are in
-git history. A machine still on WSL (ENIAC, until it moves) deploys this tree the same way once it
-has moved; there is no WSL deploy any more.
+git history. There is no WSL deploy any more: a machine still on WSL moves by deploying this tree, as in [Moving a machine off WSL](#moving-a-machine-off-wsl).
 
 > [!WARNING]
 > **This is a full, standalone deploy, not an overlay.** `bootstrap.ps1` (and every module's own
@@ -58,11 +57,7 @@ A `node_modules` installed by another platform's npm (WSL's, say) has no `.cmd` 
 
 ### 5_annex has no scripts yet
 
-`git-annex` backs corpus l0 content up to a remote. ANGLACHEL has no backup remote and no annexed
-corpus, so it moved without annex and declares `backup_remote: false`, and TDBI's evidence gate warns
-rather than blocks. ENIAC backs up through annex, so a native Windows `git-annex` lands here when
-ENIAC moves. `5_annex/config` (the annex gitconfig) is kept for that. The module never creates or
-points a remote: a remote belongs to a corpus on a machine, and `linter connect-intake` wires it.
+`git-annex` backs corpus l0 content up to a remote. Neither ANGLACHEL nor ENIAC holds an annexed corpus or a backup remote (ENIAC checked 2026-12-20: no repo there has a `git-annex` branch or an annex uuid), so both run without annex, declare `backup_remote: false`, and TDBI's evidence gate warns rather than blocks. `5_annex/config` (the annex gitconfig) is kept for the first machine that does back a corpus up through annex. The module never creates or points a remote: a remote belongs to a corpus on a machine, and `linter connect-intake` wires it.
 
 ### Which shell you land in
 
@@ -95,13 +90,9 @@ None of these need administrator rights.
 |---|---|
 | VS Code | The **User Installer** (`VSCodeUserSetup-x64-*.exe`), not the System Installer |
 | Git | The Git for Windows installer, run as a normal user. `PortableGit` also works |
-| SSH keys | Windows ships OpenSSH. Keys go in `%USERPROFILE%\.ssh`, and git pushes through `C:/Windows/System32/OpenSSH/ssh.exe` (`git config --global core.sshCommand`) |
+| SSH key | Your GitHub key in `%USERPROFILE%\.ssh` (`id_ed25519` and `id_ed25519.pub`). Everything around it is `0_personalize.ps1`'s job |
 
-If SSH to `github.com` on port 22 is blocked or throttled, put this in `%USERPROFILE%\.ssh\config`:
-
-    Host github.com
-      Hostname ssh.github.com
-      Port 443
+`0_personalize.ps1` does the rest of the SSH path, because the grid pushes with nobody at the keyboard and every piece has to answer without a prompt. It points git at Windows OpenSSH (`core.sshCommand`, since Git for Windows' bundled ssh reads a different config), adds a `github.com` entry over port 443 (`ssh.github.com`) to `%USERPROFILE%\.ssh\config` if it has none, and pins GitHub's host keys into `known_hosts` from `api.github.com/meta`. A key with a passphrase needs the `ssh-agent` service, which only an administrator can enable; a key without one needs nothing more. `2_vscode\4_test.ps1` checks that git reaches GitHub with no prompt.
 
 ## Where to clone the repos
 
@@ -134,6 +125,18 @@ file and where to put it.
 Or one module at a time:
 
     cd 1_conda; .\2_wipe.ps1; .\3_deploy.ps1; .\4_test.ps1
+
+`.\0_personalize.ps1 -Defaults` asks nothing and keeps every value `config.env` already has, for a rerun on a machine that is already personalized.
+
+## Moving a machine off WSL
+
+A machine whose grid ran through WSL (ENIAC until 2026-12-20, ANGLACHEL until O-1605) moves by deploying this tree. Its WSL install is left alone and stops being used.
+
+1. Copy the GitHub key from WSL's `~/.ssh` (`id_ed25519`, `id_ed25519.pub`) into `%USERPROFILE%\.ssh`. A private key never goes through this repo.
+2. Fill in `config.env`, or run `.\0_personalize.ps1`. It writes `TDBI\config\machine.local.json` with `platform: windows`, which is the move as far as the grid is concerned: from then on `lib/machine.py` builds native commands.
+3. Deploy the modules in order with each `3_deploy.ps1`: `1_conda`, `4_node`, `3_shell`, `2_vscode`. Not `bootstrap.ps1` from inside an assistant: the vscode wipe uninstalls every extension, the assistant's own included, and the session running the bootstrap goes with it.
+4. Run each module's `4_test.ps1`, then restart VS Code so it reads the new user PATH, `PYTHONIOENCODING`, `.mcp.json` and hooks.
+5. In a repo with `node_modules` installed by WSL's npm, rerun `npm ci` natively: WSL's install has no `.cmd` shims.
 
 ## Ongoing workflow
 

@@ -40,5 +40,11 @@ if (Test-Path $MiniforgeDir) {
     Write-Host '      Not installed - nothing to remove.'
 }
 
+# The deploy sets PYTHONIOENCODING on the user environment, so the wipe takes it back.
+if ([Environment]::GetEnvironmentVariable('PYTHONIOENCODING', 'User')) {
+    [Environment]::SetEnvironmentVariable('PYTHONIOENCODING', $null, 'User')
+    Write-Host '      Removed the user PYTHONIOENCODING.'
+}
+
 Write-Host ''
 Write-Host '=== Conda wipe complete. ==='

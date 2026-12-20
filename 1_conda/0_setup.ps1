@@ -46,7 +46,7 @@ if ($policy -in @('Restricted', 'Undefined', 'AllSigned')) {
 }
 
 # ── 3. Existing conda must be Miniforge ───────────────────────────────────────
-# Same rule as the Linux module: this repo standardizes on Miniforge because Miniconda
+# This repo standardizes on Miniforge because Miniconda
 # hard-codes the Anaconda defaults channel, which carries commercial licensing terms.
 Write-Host ''
 Write-Host '[3/3] Checking for an existing conda install...'

@@ -1,7 +1,8 @@
 # Python packages installed into the miniforge BASE environment.
 #
-# The TDBI grid runs on ~/miniforge3/bin/python3 (base), not on a named environment, so its
-# dependencies belong here. Installed by 3_deploy.sh; verified by 4_test.sh.
+# The TDBI grid runs on %LOCALAPPDATA%\miniforge3\python.exe (base), not on a named environment,
+# so its dependencies belong here. Installed by 3_deploy.ps1 with pip; verified by 4_test.ps1,
+# which imports each one.
 #
 # The citizens themselves are stdlib-only by design -- herald, orchestrator, linter, and
 # registrar have no dependencies at all, so the grid runs on a bare Python. Everything below is
@@ -43,7 +44,6 @@ python-pptx>=1.0.0
 # maintained successor from the same nflverse source, installs clean on 3.13, and carries the ff_
 # loaders nfl_data_py never had. Same data, no env.
 #
-# Shared list, so this reaches the WSL machines that hold ltm. It has no Windows half and never
-# gets one: the work machine holds no personal corpus, so a fantasy football dependency there
-# would be a package installed for a project that cannot exist on that box.
+# It reaches every machine that deploys this repo, which is the machines that hold ltm. The work
+# machine deploys dotfiles-team instead and holds no personal corpus, so it never gets it.
 nflreadpy>=0.1.5
