@@ -9,6 +9,7 @@
 #   - Installs the shared curated extension list
 #   - Installs the AI extension this machine chose in config.env, if any
 #   - Copies claude\settings.json to %USERPROFILE%\.claude\settings.json
+#   - Copies claude\memory into Claude Code's memory folder for the TDBI checkout
 #   - Runs TDBI's setup_machine.py, which registers the grid hooks the saved settings left out
 
 $ErrorActionPreference = 'Stop'    # exit immediately if any command fails
@@ -177,6 +178,26 @@ if (Test-Path $ClaudeSource) {
     Write-Host "      claude\settings.json copied to $claudeDest."
 } else {
     Write-Host '      claude\settings.json not in the repo - skipping.'
+}
+
+# Claude Code's memory for the TDBI checkout, saved by 1_save.ps1 (000-O-975). Claude Code keys the
+# folder by the checkout's path with every character that is not a letter or digit turned into a
+# dash, so it is derived from where TDBI lives on this machine. Copied over, never mirrored: a
+# memory written here since the last save is kept, and the next save carries it to the repo.
+$memorySource = Join-Path $RepoDir 'claude\memory'
+$tdbiCheckout = $Config['DOTFILES_GITHUB_PATH_WIN']
+if ([string]::IsNullOrWhiteSpace($tdbiCheckout)) {
+    $tdbiCheckout = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'GitHub'
+}
+$tdbiCheckout = Join-Path $tdbiCheckout 'TDBI'
+if ((Test-Path $memorySource) -and (Test-Path $tdbiCheckout)) {
+    $slug = ($tdbiCheckout.Substring(0, 1).ToLower() + $tdbiCheckout.Substring(1)) -replace '[^A-Za-z0-9]', '-'
+    $memoryDest = Join-Path $env:USERPROFILE ".claude\projects\$slug\memory"
+    New-Item -ItemType Directory -Path $memoryDest -Force | Out-Null
+    Copy-Item (Join-Path $memorySource '*.md') $memoryDest -Force
+    Write-Host "      claude\memory copied to $memoryDest."
+} else {
+    Write-Host '      No claude\memory in the repo or no TDBI checkout here - skipping memory.'
 }
 
 # ── 6. The grid hooks (l0-sync, terminate-queue notice; raw-sync retired O-1385) ─────────────────────────────────────────────────

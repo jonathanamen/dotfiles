@@ -1,4 +1,4 @@
-# 1_save.ps1 - Snapshot live VS Code state into this repo
+﻿# 1_save.ps1 - Snapshot live VS Code state into this repo
 #
 # Usage:
 #   .\1_save.ps1
@@ -8,6 +8,7 @@
 #   global\keybindings.json    - live keybindings
 #   global\extensions.snapshot - everything currently installed
 #   claude\settings.json       - Claude Code's global settings, the grid's hooks stripped
+#   claude\memory\             - Claude Code's memory for the TDBI checkout, mirrored
 #
 # extensions.txt is NOT overwritten. It is the curated intentional list; the snapshot is live
 # reality. Edit extensions.txt by hand when you want to change what a deploy installs.
@@ -23,7 +24,7 @@ Write-Host '=== VS Code Save ==='
 
 # ── 1. Settings and keybindings ───────────────────────────────────────────────
 Write-Host ''
-Write-Host '[1/3] Saving settings and keybindings...'
+Write-Host '[1/4] Saving settings and keybindings...'
 
 if (-not (Test-Path $UserDir)) {
     Write-Host "      ERROR: VS Code user directory not found at $UserDir"
@@ -42,7 +43,7 @@ foreach ($file in @('settings.json', 'keybindings.json')) {
 
 # ── 2. Installed extensions ───────────────────────────────────────────────────
 Write-Host ''
-Write-Host '[2/3] Snapshotting installed extensions...'
+Write-Host '[2/4] Snapshotting installed extensions...'
 
 & code --list-extensions | Out-File -FilePath (Join-Path $GlobalDir 'extensions.snapshot') -Encoding utf8
 Write-Host '      Saved global\extensions.snapshot.'
@@ -52,7 +53,7 @@ Write-Host '      Saved global\extensions.snapshot.'
 # this machine's interpreter and checkout. strip_claude_hooks.py drops them on the way in, and
 # 3_deploy.ps1 has setup_machine.py write them back on each machine.
 Write-Host ''
-Write-Host '[3/3] Saving Claude Code global settings...'
+Write-Host '[3/4] Saving Claude Code global settings...'
 
 $claudeSettings = Join-Path $env:USERPROFILE '.claude\settings.json'
 $python = Join-Path $env:LOCALAPPDATA 'miniforge3\python.exe'
@@ -68,6 +69,31 @@ if (-not (Test-Path $claudeSettings)) {
         exit 1
     }
     Write-Host '      Saved claude\settings.json (the grid hooks stripped - they are machine-local).'
+}
+
+# ── 4. Claude Code memory for the TDBI checkout ──────────────────────────────
+# Claude Code keeps its memory per project folder on the machine, so a machine's lessons never
+# reached another one: ANGLACHEL's 82 memories had to be carried to ENIAC by hand when it retired
+# (000-O-975). The folder is mirrored here so every home machine shares one copy. This is the plain
+# dotfiles repo on purpose: the memory holds life and company material, and JAMENLAPTOPMAX carries
+# only dotfiles-team, so it never receives it.
+Write-Host ''
+Write-Host '[4/4] Saving Claude Code memory...'
+
+$memoryRepo = Join-Path $ClaudeDir 'memory'
+$memoryLive = Get-ChildItem (Join-Path $env:USERPROFILE '.claude\projects') -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like '*-GitHub-TDBI' } |
+    ForEach-Object { Join-Path $_.FullName 'memory' } |
+    Where-Object { Test-Path $_ } |
+    Select-Object -First 1
+if (-not $memoryLive) {
+    Write-Host '      SKIP: no Claude Code memory folder for a TDBI checkout on this machine.'
+} else {
+    New-Item -ItemType Directory -Path $memoryRepo -Force | Out-Null
+    # Mirror, not merge: a memory deleted on purpose must not come back on the next deploy.
+    Get-ChildItem $memoryRepo -File | Where-Object { -not (Test-Path (Join-Path $memoryLive $_.Name)) } | Remove-Item -Force
+    Copy-Item (Join-Path $memoryLive '*.md') $memoryRepo -Force
+    Write-Host "      Saved claude\memory ($((Get-ChildItem $memoryRepo -File).Count) files) from $memoryLive."
 }
 
 Write-Host ''
