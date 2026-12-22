@@ -68,6 +68,7 @@
 - [tcg: amend, don't mint](feedback_tcg_amend_dont_mint.md) — first full design: changes are ADR amendments in the story in flight
 - [tcg: keywords](feedback_tcg_keywords.md) — plain body text by default; ask before any new keyword
 - [tcg: price cards alone](feedback_tcg_price_card_alone.md) — adventurer synergy is the reward, never priced
+- [tcg: price verdict words](feedback_tcg_price_verdict_words.md) — worth vs cost in pips; fair / too cheap by / over budget by; never "dear"
 - [tcg: pool and draw never grow](feedback_tcg_pool_and_draw_never_grow.md) — mana, stamina and draw are flat at every level
 - [tcg: user runs the sims](feedback_tcg_user_runs_sims.md) — 000 runs the bench; claude changes engine and cards, runs unit tests, stops
 - [tcg: names lean English](feedback_tcg_names_english_leaning.md) — English, or English plus one Akkadian root
@@ -93,6 +94,6 @@
 - [EDOM deployment tiers](project_edom_deployment_tiers.md) — O-758 value-ranked DT ladder; next is rebalance and Pillar 07
 - [DDR authoring](project_ddr_authoring.md) — O-684 ~700-slot decision register; format and default-depth policy
 - [tcg workspace](project_tcg_single_repo.md) — own repo, TCG- ids, split from ltm 2026-10-26
-- [tcg: dungeon length](project_tcg_dungeon_length.md) — 15 to 30 minutes; one decision per player
+- [tcg: dungeon length](project_tcg_dungeon_length.md) — 15 to 45 minutes by dungeon rarity; tier is difficulty only; one decision per player
 - [mtg small-features epic stays active](project_mtg_small_features_epic.md) — 000-E-0032 is a standing catch-all
 - [005-mtg deck builder status](project_005_mtg_status.md) — MVP complete 2026-06-06; dated, check O-434

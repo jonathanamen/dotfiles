@@ -1,39 +1,4 @@
 {
-  "model": "opus[1m]",
-  "effortLevel": "high",
-  "switchModelsOnFlag": true,
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5-2": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-sonnet-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-haiku-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5-1": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-sonnet-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-4-8": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-4-7": {
-      "autoCompactWindow": 1000000
-    }
-  },
   "permissions": {
     "allow": [
       "Bash(attrib *)",
@@ -102,5 +67,41 @@
       "PowerShell(& \"$env:LOCALAPPDATA\\miniforge3\\python.exe\" *)"
     ]
   },
-  "theme": "dark"
+  "model": "opus[1m]",
+  "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 1000000,
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
+    }
+  },
+  "theme": "dark",
+  "switchModelsOnFlag": true
 }
