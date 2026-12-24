@@ -46,7 +46,7 @@
 - [Resolve in ADR](feedback_resolve_in_adr.md) — design open questions in place; drop FIs a decided mechanism closes
 - [Amendments walked in chat](feedback_amendments_walked_in_chat.md) — an amendment settled in chat is written straight from it
 - [ADRs exclude work breakdown](feedback_adr_no_work_breakdown.md) — no epic/story-splitting prose in the decision narrative
-- [orchestrator update quoting](reference_orchestrator_update_quoting.md) — any field=value; quote the whole pair when it has spaces
+- [orchestrator update quoting](reference_orchestrator_update_quoting.md) — CLI quotes the whole pair; the MCP tool takes it bare, never quoted
 
 ## Feedback: projects
 - [Ask before editing the contract](feedback_ask_before_editing_the_contract.md) — ltm Authority Exchange Contract: musing is not approval
@@ -94,6 +94,6 @@
 - [EDOM deployment tiers](project_edom_deployment_tiers.md) — O-758 value-ranked DT ladder; next is rebalance and Pillar 07
 - [DDR authoring](project_ddr_authoring.md) — O-684 ~700-slot decision register; format and default-depth policy
 - [tcg workspace](project_tcg_single_repo.md) — own repo, TCG- ids, split from ltm 2026-10-26
-- [tcg: dungeon length](project_tcg_dungeon_length.md) — 15 to 45 minutes by dungeon rarity; tier is difficulty only; one decision per player
+- [tcg: dungeon length](project_tcg_dungeon_length.md) — 12, 24, 36, 48 rooms by dungeon rarity, 15 to 60 min; tier is difficulty and pack worth
 - [mtg small-features epic stays active](project_mtg_small_features_epic.md) — 000-E-0032 is a standing catch-all
 - [005-mtg deck builder status](project_005_mtg_status.md) — MVP complete 2026-06-06; dated, check O-434
