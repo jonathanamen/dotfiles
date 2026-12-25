@@ -39,7 +39,7 @@
 - [Interleaved story commit](feedback_interleaved_story_commit.md) — stash plus patch copy to close a mid-story story cleanly; regenerate after pop
 - [Loose reorg at a transition](feedback_housekeeping_no_story.md) — "c and p our changes" between stories pushes loose edits as chore
 - [Walks delegated](feedback_walks_delegated.md) — draft epic/project walks myself and report; dry-run every close
-- [Walked prose stays](feedback_walked_prose_stays.md) — never rewrite a project's or epic's purpose mid-completion; a "behind" flag means tick the DoD
+- [Walked prose stays](feedback_walked_prose_stays.md) — tick epic and project DoD items at each close; never rewrite purpose; the "behind" flag is not a finding
 - [Close epic with the walk](feedback_close_epic_with_split.md) — a walk that leaves an epic proved and done closes it, no asking
 - [Never leave a story epicless](feedback_never_leave_a_story_epicless.md) — offer 2-3 candidate epics; never auto-file or default to Slop
 - [New epic folds into roadmap](feedback_new_epic_folds_into_roadmap.md) — minting an epic includes its roadmap slot
