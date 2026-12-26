@@ -71,6 +71,7 @@
 - [tcg: price cards alone](feedback_tcg_price_card_alone.md) — adventurer synergy is the reward, never priced
 - [tcg: price verdict words](feedback_tcg_price_verdict_words.md) — worth vs cost in pips; fair / too cheap by / over budget by; never "dear"
 - [tcg: pool and draw never grow](feedback_tcg_pool_and_draw_never_grow.md) — mana, stamina and draw are flat at every level
+- [tcg: bulk-draft fills](feedback_tcg_bulk_draft_fills.md) — draft a whole fill priced into tooling/drafts; never re-walk a registry's rotation
 - [tcg: user runs the sims](feedback_tcg_user_runs_sims.md) — 000 runs the bench; claude changes engine and cards, runs unit tests, stops
 - [tcg: names lean English](feedback_tcg_names_english_leaning.md) — English, or English plus one Akkadian root
 - [Story first, machinery after](feedback_story_first_machinery_after.md) — creative walks draft story beats first; keep a walk record
